@@ -23,6 +23,11 @@ defmodule Lightning.Accounts.UserToken do
 
   alias Lightning.Accounts.User
 
+  @type t :: %__MODULE__{
+          id: Ecto.UUID.t() | nil,
+          context: String.t() | nil
+        }
+
   @hash_algorithm :sha256
   @rand_size 32
 

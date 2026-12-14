@@ -484,6 +484,75 @@ paths:
         default:
           $ref: '#/components/responses/Unexpected'
 
+  /api/v3/me/tokens/{id}:
+    delete:
+      tags: [me]
+      operationId: revokeMyToken
+      summary: Revoke one of the signed-in person's personal access tokens
+      description: >
+        Deletes one of the caller's own personal access tokens, the one making
+        the request included; the token is refused from its next request. Only
+        the caller's tokens are looked up, so another person's token is
+        not_found, like an id no token has. Lightning's own app must send its
+        session's x-csrf-token.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The token's id, as GET /api/v3/me/tokens lists it.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: The token is revoked.
+        '400':
+          description: >
+            invalid_parameter for an id that isn't a UUID; invalid_header for a
+            session write without the x-csrf-token header; invalid_request, with
+            a WWW-Authenticate challenge, for a malformed Authorization header.
+          headers:
+            WWW-Authenticate:
+              description: Sent with invalid_request only.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/PeopleOnly'
+        '404':
+          description: >
+            not_found for an id none of the caller's personal access tokens has,
+            another person's token included.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '409':
+          description: >
+            concurrent_edit when another request revoked the token mid-revoke.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        default:
+          $ref: '#/components/responses/Unexpected'
+
 components:
   parameters:
     Page:

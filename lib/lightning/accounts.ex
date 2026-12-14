@@ -1149,6 +1149,38 @@ defmodule Lightning.Accounts do
     |> Repo.paginate(page)
   end
 
+  @doc """
+  Deletes the personal access token `id` if `user` owns it.
+
+  Only `user`'s own `api` tokens are looked up, so another user's token, or a
+  session, reset or confirmation token, is `{:error, :not_found}` like an id
+  no token has. Returns `{:error, :concurrent_edit}` when another request
+  deleted the token while this one ran.
+  """
+  @spec delete_api_token(User.t(), Ecto.UUID.t()) ::
+          {:ok, UserToken.t()} | {:error, :not_found | :concurrent_edit}
+  def delete_api_token(%User{} = user, id) do
+    UserToken.user_and_contexts_query(user, :api)
+    |> where([t], t.id == ^id)
+    |> Repo.one()
+    |> case do
+      nil ->
+        {:error, :not_found}
+
+      token ->
+        token
+        |> Changeset.change()
+        |> Repo.delete(stale_error_field: :id)
+        |> case do
+          {:error, %Changeset{errors: [id: {_, stale: true}]}} ->
+            {:error, :concurrent_edit}
+
+          deleted ->
+            deleted
+        end
+    end
+  end
+
   ## Confirmation
 
   defp build_email_token(user) do

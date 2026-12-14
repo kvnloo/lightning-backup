@@ -81,6 +81,12 @@ and this project adheres to
   `...` and its last four characters, and any other shows only `...`. People
   only: the service account and a repo connection get 403.
   [#5306](https://github.com/OpenFn/lightning/pull/5306)
+- `DELETE /api/v3/me/tokens/:id` revokes one of the signed-in person's personal
+  access tokens, the one making the request included, and answers 204; the token
+  is refused from its next request. Only the caller's own tokens are looked up,
+  so another person's token is 404, like an id no token has. People only: the
+  service account and a repo connection get 403, and Lightning's own app must
+  send its session's CSRF token.
 - Support staff see every project that allows support access in the API's lists
   across projects, as the dashboard lists them: `GET /api/projects` and
   `GET /api/v3/projects` (live, top-level ones), and the workflows, jobs, runs,
