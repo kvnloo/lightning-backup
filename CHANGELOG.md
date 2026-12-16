@@ -196,7 +196,7 @@ and this project adheres to
   entries could use up CPU and memory), CVE-2026-147458 (a join with the session
   and static tokens swapped skipped `live_session` `on_mount` hooks),
   CVE-2026-144442 and CVE-2026-144882.
-  [#PR](https://github.com/OpenFn/lightning/pull/PR)
+  [#5319](https://github.com/OpenFn/lightning/pull/5319)
 - Mint moves from 1.11.0 to 1.12.1 and HPAX from 1.1.0 to 1.1.1, for
   CVE-2026-144982, CVE-2026-140329, CVE-2026-134902, CVE-2026-143856,
   CVE-2026-144881, CVE-2026-142018, CVE-2026-129527, CVE-2026-139970 and
@@ -205,14 +205,14 @@ and this project adheres to
   a server's own certificate, not its CA, no longer trusts that server. The
   requirement excludes 1.12.0, which broke HTTPS connections when the OS trust
   store held a certificate it couldn't decode.
-  [#PR](https://github.com/OpenFn/lightning/pull/PR)
+  [#5319](https://github.com/OpenFn/lightning/pull/5319)
 - Postgrex moves from 0.22.4 to 0.23.1 for CVE-2026-139965, where encoding a
   number with a very large exponent could use up CPU. Postgrex 0.23 also uses
   SCRAM channel binding with the database when it is offered over TLS.
-  [#PR](https://github.com/OpenFn/lightning/pull/PR)
+  [#5319](https://github.com/OpenFn/lightning/pull/5319)
 - Decimal moves from 3.2.0 to 3.2.1 for CVE-2026-137152, where parsing a number
   with a long run of zeros after the decimal point could use up CPU.
-  [#PR](https://github.com/OpenFn/lightning/pull/PR)
+  [#5319](https://github.com/OpenFn/lightning/pull/5319)
 - Bumps yaml_elixir to 2.13.0 for CVE-2026-140436, where a YAML file with nested
   aliases could use up the server's memory.
   [#5303](https://github.com/OpenFn/lightning/pull/5303)
