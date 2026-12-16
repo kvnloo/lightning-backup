@@ -203,7 +203,7 @@ and this project adheres to
   (about 8.5 MB of empty objects is refused). A refused message now closes the
   worker socket with code 1009, so the worker reconnects; its run is marked lost
   when it times out. Other sockets keep Phoenix's default.
-  [#PR](https://github.com/OpenFn/lightning/pull/PR)
+  [#5320](https://github.com/OpenFn/lightning/pull/5320)
 - Phoenix LiveView moves from 1.0.20 to 1.0.22, for CVE-2026-134907 (many upload
   entries could use up CPU and memory), CVE-2026-147458 (a join with the session
   and static tokens swapped skipped `live_session` `on_mount` hooks),
