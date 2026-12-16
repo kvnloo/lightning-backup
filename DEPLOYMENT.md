@@ -120,6 +120,14 @@ OpenSSH key. Copy the PEM file again, or make the key with `openssl`.
   the webhook trigger URL for a job. This limits the max request size via the
   JSON plug and may (in future) limit the size of dataclips that can be stored
   as run_results via the websocket connection from a worker.
+- `WORKER_SOCKET_MAX_DECODE_HEAP_MB` - the most memory, in MB (1,000,000 bytes),
+  that Lightning may use to decode one message from a worker, such as a step's
+  output. A message that needs more is refused: its run is eventually marked
+  lost, and the worker reconnects. A whole number from 32 to 1024; defaults to
+  512, enough for realistic outputs up to the 11 MB message limit. It isn't a
+  cap on Lightning's memory: every connected worker can be decoding a message at
+  once, and an output of about 10 MB needs about 450 MB to decode whatever the
+  limit. Lowering it refuses large outputs sooner.
 - `MAX_CREDENTIAL_SENSITIVE_VALUES` - the maximum number of sensitive values
   that can be stored in a credential. Defaults to 50.
 - `MAX_SANDBOX_NESTING_DEPTH` - the maximum depth at which sandboxes can be

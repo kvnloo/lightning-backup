@@ -192,6 +192,18 @@ and this project adheres to
 
 ### Security
 
+- Phoenix moves from 1.7.25 to 1.7.26 for CVE-2026-121807, where decoding a
+  large socket message could use up the server's memory. Phoenix now decodes a
+  large message in a process with a capped heap and closes the socket if it
+  needs more. At Phoenix's default of 32 MB, a worker's 3.0 MB step output
+  closed the worker socket and its run never finished, so the worker socket's
+  limit is now set by `WORKER_SOCKET_MAX_DECODE_HEAP_MB`, 512 MB by default:
+  every realistic output we measured decodes up to the 11 MB message limit, as a
+  string or as JSON. Messages made mostly of very small objects can need more
+  (about 8.5 MB of empty objects is refused). A refused message now closes the
+  worker socket with code 1009, so the worker reconnects; its run is marked lost
+  when it times out. Other sockets keep Phoenix's default.
+  [#PR](https://github.com/OpenFn/lightning/pull/PR)
 - Phoenix LiveView moves from 1.0.20 to 1.0.22, for CVE-2026-134907 (many upload
   entries could use up CPU and memory), CVE-2026-147458 (a join with the session
   and static tokens swapped skipped `live_session` `on_mount` hooks),

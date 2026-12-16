@@ -42,6 +42,7 @@ defmodule LightningWeb.Endpoint do
     websocket: [
       error_handler: {LightningWeb.WorkerSocket, :handle_error, []},
       compress: true,
+      # Sized with LightningWeb.WorkerSocket's :max_parse_heap_size.
       max_frame_size: 11_000_000
     ],
     longpoll: false

@@ -377,6 +377,32 @@ defmodule Lightning.Config.Bootstrap do
            :max_dataclip_size_bytes,
            env!("MAX_DATACLIP_SIZE_MB", :integer, 10) * 1_000_000
 
+    # The most memory, in MB (1,000,000 bytes), that decoding one message from
+    # a worker may need. See LightningWeb.WorkerSocket for how 512 was chosen.
+    # Below 32 (Phoenix's default), worker outputs of a few MB fail. The
+    # costliest message measured under the 11 MB message limit needed about
+    # 650 MB, so values above 1024 would only raise the memory ceiling.
+    # Parsed strictly: :integer would read "700KB" as 700.
+    worker_socket_max_decode_heap_mb =
+      case env!("WORKER_SOCKET_MAX_DECODE_HEAP_MB", :string?, nil) do
+        nil ->
+          512
+
+        value ->
+          case Integer.parse(value) do
+            {mb, ""} when mb in 32..1024 ->
+              mb
+
+            _ ->
+              raise "WORKER_SOCKET_MAX_DECODE_HEAP_MB must be a whole number " <>
+                      "of MB from 32 to 1024, got #{inspect(value)}"
+          end
+      end
+
+    config :lightning,
+           :worker_socket_max_decode_heap_bytes,
+           worker_socket_max_decode_heap_mb * 1_000_000
+
     config :lightning,
            :max_sandbox_nesting_depth,
            env!("MAX_SANDBOX_NESTING_DEPTH", :integer, 5)

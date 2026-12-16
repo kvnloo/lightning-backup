@@ -238,6 +238,16 @@ defmodule Lightning.Config do
     end
 
     @impl true
+    def worker_socket_max_parse_heap_size do
+      Application.get_env(
+        :lightning,
+        :worker_socket_max_decode_heap_bytes,
+        512_000_000
+      )
+      |> div(:erlang.system_info(:wordsize))
+    end
+
+    @impl true
     def max_sandbox_nesting_depth do
       Application.get_env(:lightning, :max_sandbox_nesting_depth, 5)
     end
@@ -434,6 +444,7 @@ defmodule Lightning.Config do
   @callback grace_period() :: integer()
   @callback instance_admin_email() :: String.t()
   @callback max_dataclip_size_bytes() :: non_neg_integer()
+  @callback worker_socket_max_parse_heap_size() :: pos_integer()
   @callback max_sandbox_nesting_depth() :: non_neg_integer()
   @callback metrics_run_performance_age_seconds() :: integer()
   @callback metrics_run_queue_metrics_period_seconds() :: integer()
@@ -643,6 +654,15 @@ defmodule Lightning.Config do
 
   def max_dataclip_size_bytes do
     impl().max_dataclip_size_bytes()
+  end
+
+  @doc """
+  The heap limit, in words, for decoding a message on the worker socket: the
+  `:max_parse_heap_size` that `LightningWeb.WorkerSocket` gives Phoenix. It is
+  set in megabytes by `WORKER_SOCKET_MAX_DECODE_HEAP_MB`.
+  """
+  def worker_socket_max_parse_heap_size do
+    impl().worker_socket_max_parse_heap_size()
   end
 
   @doc """

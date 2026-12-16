@@ -1079,6 +1079,59 @@ defmodule Lightning.Config.BootstrapTest do
     end
   end
 
+  describe "worker_socket_max_decode_heap_bytes" do
+    test "defaults to 512 MB" do
+      Dotenvy.source([%{}])
+      Bootstrap.configure()
+
+      assert get_env(:lightning, :worker_socket_max_decode_heap_bytes) ==
+               512_000_000
+    end
+
+    test "is set in MB of 1,000,000 bytes by WORKER_SOCKET_MAX_DECODE_HEAP_MB" do
+      for {mb, bytes} <- [
+            {"32", 32_000_000},
+            {"768", 768_000_000},
+            {"1024", 1_024_000_000}
+          ] do
+        Dotenvy.source([%{"WORKER_SOCKET_MAX_DECODE_HEAP_MB" => mb}])
+        Bootstrap.configure()
+
+        assert get_env(:lightning, :worker_socket_max_decode_heap_bytes) ==
+                 bytes
+      end
+    end
+
+    test "refuses anything but a whole number from 32 to 1024, rather than dropping the limit" do
+      for bad <- [
+            "0",
+            "-1",
+            "31",
+            "1025",
+            "1000000",
+            "512MB",
+            "700KB",
+            "0.5",
+            "infinity",
+            " 512"
+          ] do
+        Dotenvy.source([%{"WORKER_SOCKET_MAX_DECODE_HEAP_MB" => bad}])
+
+        assert_raise RuntimeError,
+                     "WORKER_SOCKET_MAX_DECODE_HEAP_MB must be a whole number of MB from 32 to 1024, got #{inspect(bad)}",
+                     fn -> Bootstrap.configure() end
+      end
+    end
+
+    test "counts an empty value as unset" do
+      Dotenvy.source([%{"WORKER_SOCKET_MAX_DECODE_HEAP_MB" => ""}])
+      Bootstrap.configure()
+
+      assert get_env(:lightning, :worker_socket_max_decode_heap_bytes) ==
+               512_000_000
+    end
+  end
+
   describe "apollo timeouts" do
     test "fall back to the compiled defaults" do
       Dotenvy.source([%{}])

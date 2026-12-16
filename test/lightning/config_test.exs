@@ -4,6 +4,19 @@ defmodule Lightning.Configtest do
   alias Lightning.Config.API
 
   describe "API" do
+    test "gives the worker socket's decode limit in words of this system" do
+      # 512 MB unless WORKER_SOCKET_MAX_DECODE_HEAP_MB is set: 64,000,000
+      # words on a 64-bit system.
+      assert Application.get_env(
+               :lightning,
+               :worker_socket_max_decode_heap_bytes
+             ) ==
+               512_000_000
+
+      assert API.worker_socket_max_parse_heap_size() ==
+               div(512_000_000, :erlang.system_info(:wordsize))
+    end
+
     test "returns the appropriate PromEx endpoint auth setting" do
       expected =
         extract_from_config(
