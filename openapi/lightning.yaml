@@ -307,12 +307,7 @@ paths:
         (last_work_order).
       parameters:
         - $ref: '#/components/parameters/ApiVersion'
-        - name: project_id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - $ref: '#/components/parameters/WorkflowProjectId'
         - name: include
           in: query
           description: >
@@ -391,6 +386,186 @@ paths:
           $ref: '#/components/responses/NotAcceptable'
         '409':
           $ref: '#/components/responses/ScheduledForDeletion'
+        default:
+          $ref: '#/components/responses/Unexpected'
+
+    post:
+      tags: [workflows]
+      operationId: createProjectWorkflow
+      summary: Create a workflow
+      description: >
+        Creates a workflow in the project, with its triggers, jobs and edges, in
+        one step: anything refused creates nothing. The document carries the
+        whole workflow, as the workflow editor's first save does; Lightning
+        fills nothing in beyond each field's default. Every id is the client's
+        own UUID and is stored as sent, and edges name their trigger and jobs by
+        those ids. The workflow is created a draft, its triggers enabled as
+        sent. A workflow id in use anywhere is 409 id_taken, never an update; a
+        trigger, job or edge id in use is a taken entry. Errors point into the
+        document, such as #/data/attributes/jobs/0/name. The plan's limit on
+        enabled triggers is checked once the document is valid. To editors,
+        admins and owners of the project, support staff where it allows support
+        access, and the service account.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/WorkflowProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkflowDocument'
+      responses:
+        '201':
+          description: The created workflow, with its triggers, jobs and edges.
+          headers:
+            Location:
+              description: The workflow's URL.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDocument'
+        '400':
+          $ref: '#/components/responses/WorkflowBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '402':
+          $ref: '#/components/responses/ExceedsLimit'
+        '403':
+          $ref: '#/components/responses/WorkflowForbidden'
+        '404':
+          $ref: '#/components/responses/ProjectNotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '409':
+          description: >
+            scheduled_for_deletion for a project scheduled for deletion;
+            id_taken for a data.id another workflow has, a deleted one included,
+            whether or not the caller can see it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        default:
+          $ref: '#/components/responses/Unexpected'
+
+  /api/projects/{project_id}/workflows/{id}:
+    delete:
+      tags: [workflows]
+      operationId: deleteProjectWorkflow
+      summary: Delete a workflow
+      description: >
+        Deletes the workflow as the workflow list does: it is marked deleted,
+        its name freed for another and its triggers disabled, and from then on
+        it is left out of the list and is 404 here. A workflow open in the
+        editor is deleted too, and the editor is told. To editors, admins and
+        owners of the project, support staff where it allows support access, and
+        the service account.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/WorkflowProjectId'
+        - $ref: '#/components/parameters/WorkflowId'
+      responses:
+        '204':
+          description: Deleted.
+        '400':
+          $ref: '#/components/responses/WorkflowBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/WorkflowForbidden'
+        '404':
+          $ref: '#/components/responses/WorkflowNotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '409':
+          $ref: '#/components/responses/WorkflowConflict'
+        default:
+          $ref: '#/components/responses/Unexpected'
+
+  /api/projects/{project_id}/workflows/{id}/enable:
+    post:
+      tags: [workflows]
+      operationId: enableProjectWorkflow
+      summary: Turn a workflow on
+      description: >
+        Turns the workflow on as the workflow list's toggle does: its state
+        becomes live and every trigger is enabled, together. When a trigger
+        would be enabled, the plan's limit is asked first. A workflow already
+        live with every trigger enabled is answered as it is, and nothing is
+        recorded. Takes no body. To editors, admins and owners of the project,
+        support staff where it allows support access, and the service account.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/WorkflowProjectId'
+        - $ref: '#/components/parameters/WorkflowId'
+      responses:
+        '200':
+          description: The workflow, with its triggers, jobs and edges.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDocument'
+        '400':
+          $ref: '#/components/responses/WorkflowBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '402':
+          $ref: '#/components/responses/ExceedsLimit'
+        '403':
+          $ref: '#/components/responses/WorkflowForbidden'
+        '404':
+          $ref: '#/components/responses/WorkflowNotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '409':
+          $ref: '#/components/responses/WorkflowConflict'
+        default:
+          $ref: '#/components/responses/Unexpected'
+
+  /api/projects/{project_id}/workflows/{id}/disable:
+    post:
+      tags: [workflows]
+      operationId: disableProjectWorkflow
+      summary: Turn a workflow off
+      description: >
+        Turns the workflow off as the workflow list's toggle does: its state
+        becomes draft and every trigger is disabled, together. A draft with
+        every trigger disabled is answered as it is, and nothing is recorded.
+        Takes no body. To editors, admins and owners of the project, support
+        staff where it allows support access, and the service account.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersion'
+        - $ref: '#/components/parameters/WorkflowProjectId'
+        - $ref: '#/components/parameters/WorkflowId'
+      responses:
+        '200':
+          description: The workflow, with its triggers, jobs and edges.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDocument'
+        '400':
+          $ref: '#/components/responses/WorkflowBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/WorkflowForbidden'
+        '404':
+          $ref: '#/components/responses/WorkflowNotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '409':
+          $ref: '#/components/responses/WorkflowConflict'
         default:
           $ref: '#/components/responses/Unexpected'
 
@@ -530,6 +705,20 @@ components:
         minimum: 1
         default: 10
     ProjectId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    WorkflowProjectId:
+      name: project_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    WorkflowId:
       name: id
       in: path
       required: true
@@ -687,6 +876,67 @@ components:
             $ref: '#/components/schemas/Problem'
     ScheduledForDeletion:
       description: scheduled_for_deletion for a project scheduled for deletion.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    WorkflowBadRequest:
+      description: >
+        invalid_parameter, with an entry at path project_id when the project id
+        isn't a UUID and the caller may learn which projects exist, or at path
+        id when the workflow id isn't a UUID and the caller may change workflows
+        in the project; malformed for a body that isn't a JSON object;
+        invalid_request for a malformed Authorization header.
+      headers:
+        WWW-Authenticate:
+          description: Sent with invalid_request only.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    WorkflowForbidden:
+      description: >
+        insufficient_scope for a token without projects:write; forbidden for a
+        caller who may not change workflows in the project (a viewer, a
+        non-member, or a member who hasn't met the MFA it requires), whether or
+        not the project or workflow exists, and before the body is read.
+      headers:
+        WWW-Authenticate:
+          description: Sent with insufficient_scope only.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    WorkflowNotFound:
+      description: >
+        not_found, to a caller who may change workflows in the project, for an
+        id no workflow of the project has, a deleted one's included; or, to a
+        superuser or the service account, for a project id no project has.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    WorkflowConflict:
+      description: >
+        scheduled_for_deletion for a project scheduled for deletion;
+        concurrent_edit when another request changed or deleted the workflow
+        while this one ran.
       content:
         application/json:
           schema:
@@ -1331,9 +1581,10 @@ components:
     Workflow:
       type: object
       description: >
-        A workflow, as every response gives it: the workflow list's data, and
-        the projects lists' include=workflows. It has no links.self until there
-        is a route for one workflow.
+        A workflow, as every response gives it: the workflow list's data, the
+        answer to creating, turning on or off a workflow, and the projects
+        lists' include=workflows. It has no links.self until there is a route
+        for one workflow.
       additionalProperties: false
       required: [type, id, attributes, relationships]
       properties:
@@ -1399,9 +1650,10 @@ components:
           type: object
           description: >
             Always its project; triggers, jobs, edges, stats and last_work_order
-            each when include asked for it, absent otherwise, and only on the
-            workflow list. A relationship asked for and empty is {"data": []},
-            or {"data": null} for one record.
+            each when include asked for it on the workflow list, absent
+            otherwise. A write's answer always has triggers, jobs and edges. A
+            relationship asked for and empty is {"data": []}, or {"data": null}
+            for one record.
           additionalProperties: false
           required: [project]
           properties:
@@ -1461,6 +1713,229 @@ components:
                   nullable: true
                   allOf:
                     - $ref: '#/components/schemas/WorkOrderIdentifier'
+
+    WorkflowDocument:
+      type: object
+      description: >
+        One workflow, as a write answers it: the record the workflow list gives
+        with include=triggers,jobs,edges.
+      additionalProperties: false
+      required: [data, included]
+      properties:
+        data:
+          $ref: '#/components/schemas/Workflow'
+        included:
+          type: array
+          description: The workflow's triggers, jobs and edges.
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/Trigger'
+              - $ref: '#/components/schemas/Job'
+              - $ref: '#/components/schemas/Edge'
+
+    CreateWorkflowDocument:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [type, attributes]
+          properties:
+            type:
+              type: string
+              enum: [workflows]
+            id:
+              type: string
+              format: uuid
+              description: >
+                The new workflow's id, of the client's choosing. Left out,
+                Lightning picks one.
+            attributes:
+              type: object
+              description: >
+                The whole workflow. Its state isn't sent: a new workflow is a
+                draft.
+              additionalProperties: false
+              required: [name, triggers, jobs, edges]
+              properties:
+                name:
+                  type: string
+                  maxLength: 255
+                  description: >
+                    Unique among the project's workflows. Any character but a
+                    control character.
+                concurrency:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  description: >
+                    How many of its runs may run at once; null for no limit of
+                    its own.
+                enable_job_logs:
+                  type: boolean
+                  default: true
+                positions:
+                  type: object
+                  nullable: true
+                  description: >
+                    Where the editor draws each trigger and job, by its id.
+                  additionalProperties:
+                    type: object
+                    additionalProperties: false
+                    required: [x, y]
+                    properties:
+                      x:
+                        type: number
+                      y:
+                        type: number
+                triggers:
+                  type: array
+                  description: >
+                    At most one enabled, with exactly one enabled edge leaving
+                    it.
+                  items:
+                    $ref: '#/components/schemas/NewTrigger'
+                jobs:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/NewJob'
+                edges:
+                  type: array
+                  description: >
+                    Each leaves a trigger or a job of this document and leads to
+                    a job of it, and they form no cycle.
+                  items:
+                    $ref: '#/components/schemas/NewEdge'
+
+    NewTrigger:
+      type: object
+      description: A trigger of a workflow being created.
+      additionalProperties: false
+      required: [id, type]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Of the client's choosing; edges name the trigger by it.
+        type:
+          type: string
+          enum: [webhook, cron]
+        enabled:
+          type: boolean
+          default: false
+        cron_expression:
+          type: string
+          nullable: true
+          description:
+            A cron trigger's schedule; every day at midnight if left out.
+        cron_cursor_job_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: >
+            A cron trigger's job whose last output starts its next run.
+        comment:
+          type: string
+          nullable: true
+        custom_path:
+          type: string
+          nullable: true
+          description: A webhook trigger's own path; not a UUID.
+        webhook_reply:
+          type: string
+          nullable: true
+          enum: [before_start, after_completion, custom]
+          description:
+            When a webhook trigger answers its caller; before_start if left out.
+        webhook_response_config:
+          type: object
+          nullable: true
+          description: >
+            Only with webhook_reply after_completion: the statuses the webhook
+            answers with when the run ends.
+          additionalProperties: false
+          properties:
+            success_code:
+              type: integer
+              nullable: true
+            error_code:
+              type: integer
+              nullable: true
+
+    NewJob:
+      type: object
+      description: A job of a workflow being created.
+      additionalProperties: false
+      required: [id, name, body]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Of the client's choosing; edges name the job by it.
+        name:
+          type: string
+          maxLength: 100
+          description: Unique within the workflow.
+        adaptor:
+          type: string
+          default: '@openfn/language-common@latest'
+        body:
+          type: string
+          description: The job's code.
+        project_credential_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: A credential of this project the job runs with.
+        keychain_credential_id:
+          type: string
+          format: uuid
+          nullable: true
+          description:
+            A keychain credential of this project; not with a project
+            credential.
+
+    NewEdge:
+      type: object
+      description: >
+        An edge of a workflow being created. It leaves a trigger
+        (source_trigger_id) or a job (source_job_id), never both.
+      additionalProperties: false
+      required: [condition_type, target_job_id]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Of the client's choosing; left out, Lightning picks one.
+        source_trigger_id:
+          type: string
+          format: uuid
+          nullable: true
+        source_job_id:
+          type: string
+          format: uuid
+          nullable: true
+        target_job_id:
+          type: string
+          format: uuid
+        condition_type:
+          type: string
+          enum: [on_job_success, on_job_failure, always, js_expression]
+          description: From a trigger, always or js_expression only.
+        condition_expression:
+          type: string
+          nullable: true
+          description:
+            The JavaScript a js_expression edge tests; required for one.
+        condition_label:
+          type: string
+          nullable: true
+        enabled:
+          type: boolean
+          default: true
+          description: An edge from a trigger is always enabled.
 
     WorkflowStatsIdentifier:
       type: object
