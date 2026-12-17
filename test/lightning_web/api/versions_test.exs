@@ -109,12 +109,21 @@ defmodule LightningWeb.API.VersionsTest do
   end
 
   test "a route a version adds is 404 to an earlier version", %{conn: conn} do
+    # Ids that name nothing, which the routes would refuse 403 at their own
+    # version.
+    {project_id, workflow_id} = {Ecto.UUID.generate(), Ecto.UUID.generate()}
+
     for {verb, path} <- [
           {:post, ~p"/api/projects"},
           {:put, ~p"/api/projects/#{Ecto.UUID.generate()}"},
           {:get, ~p"/api/me"},
           {:get, ~p"/api/me/memberships"},
-          {:get, ~p"/api/me/tokens"}
+          {:get, ~p"/api/me/tokens"},
+          {:delete, ~p"/api/projects/#{project_id}/workflows/#{workflow_id}"},
+          {:post,
+           ~p"/api/projects/#{project_id}/workflows/#{workflow_id}/enable"},
+          {:post,
+           ~p"/api/projects/#{project_id}/workflows/#{workflow_id}/disable"}
         ] do
       conn
       |> dispatch(@endpoint, verb, path, "{}")

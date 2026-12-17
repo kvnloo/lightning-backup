@@ -121,7 +121,10 @@ defmodule LightningWeb.API.SentinelSweepTest do
     {:put, "/api/projects/:id"} => ~D[2026-12-01],
     {:get, "/api/me"} => ~D[2026-12-01],
     {:get, "/api/me/memberships"} => ~D[2026-12-01],
-    {:get, "/api/me/tokens"} => ~D[2026-12-01]
+    {:get, "/api/me/tokens"} => ~D[2026-12-01],
+    {:delete, "/api/projects/:project_id/workflows/:id"} => ~D[2026-12-01],
+    {:post, "/api/projects/:project_id/workflows/:id/enable"} => ~D[2026-12-01],
+    {:post, "/api/projects/:project_id/workflows/:id/disable"} => ~D[2026-12-01]
   }
 
   setup do
